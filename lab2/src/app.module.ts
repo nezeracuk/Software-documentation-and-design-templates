@@ -6,7 +6,7 @@ import { PresentationModule } from './presentation';
 
 @Module({
   imports: [
-    MongooseModule.forRoot('mongodb://localhost:27017/bookstore'),
+    MongooseModule.forRoot('mongodb://localhost:27017/hospital'),
     DataAccessModule,
     BusinessLogicModule,
     PresentationModule,

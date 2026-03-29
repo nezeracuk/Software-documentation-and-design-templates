@@ -1,2 +1,1 @@
-export { IAuthorController } from './author-controller.interface';
-export { IBookController } from './book-controller.interface';
+export { IPatientController } from './patient-controller.interface';

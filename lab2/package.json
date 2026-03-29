@@ -1,19 +1,19 @@
 {
-  "name": "lab2-bookstore",
+  "name": "lab2-hospital",
   "version": "1.0.0",
-  "description": "3-layer architecture bookstore app on NestJS",
+  "description": "3-layer architecture hospital patient registration (Allscripts) on NestJS",
   "scripts": {
     "build": "nest build",
     "start": "nest start",
     "start:dev": "nest start --watch",
-    "generate-csv": "ts-node src/generate-csv.ts"
+    "seed": "ts-node src/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
     "@nestjs/core": "^10.0.0",
     "@nestjs/mongoose": "^10.0.0",
     "@nestjs/platform-express": "^10.0.0",
-    "csv-parse": "^5.5.0",
+    "@nestjs/swagger": "^7.0.0",
     "mongoose": "^8.0.0",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.0"

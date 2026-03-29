@@ -1,23 +1,23 @@
 import { NestFactory } from '@nestjs/core';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { ImportService } from './business-logic';
 
 async function bootstrap() {
-  const app = await NestFactory.createApplicationContext(AppModule);
+  const app = await NestFactory.create(AppModule);
 
-  const args = process.argv.slice(2);
-  if (args.includes('--import')) {
-    const csvIndex = args.indexOf('--import');
-    const csvPath = args[csvIndex + 1];
-    if (!csvPath) {
-      console.error('Usage: npm start -- --import <path-to-csv>');
-      process.exit(1);
-    }
-    const importService = app.get(ImportService);
-    await importService.importFromCsv(csvPath);
-  }
+  app.enableCors();
 
-  await app.close();
+  const config = new DocumentBuilder()
+    .setTitle('Allscripts — Patient Registration API')
+    .setDescription('3-layer hospital patient registration system')
+    .setVersion('1.0')
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, document);
+
+  await app.listen(3000);
+  console.log('Swagger UI: http://localhost:3000/api');
 }
 
 bootstrap();
