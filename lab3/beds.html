@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beds — Allscripts</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Allscripts — Patient Registration</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="patients.html">Patients</a>
+      <a href="wards.html">Wards</a>
+      <a href="beds.html" class="active">Beds</a>
+      <a href="admissions.html">Admissions</a>
+    </nav>
+  </header>
+  <main>
+    <div class="page-header">
+      <h2>Beds</h2>
+      <button class="btn btn-primary" onclick="openAdd()">+ Add Bed</button>
+    </div>
+    <table>
+      <thead><tr><th>Code</th><th>Status</th><th>Room</th><th>Ward</th><th>Actions</th></tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none">No beds found</div>
+  </main>
+
+  <div class="modal-overlay" id="bed-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add Bed</h3>
+        <button class="modal-close" onclick="closeModal('bed-modal')">&times;</button>
+      </div>
+      <form id="bed-form">
+        <div class="form-group">
+          <label>Bed Code</label>
+          <input id="f-code" required>
+        </div>
+        <div class="form-group">
+          <label>Room</label>
+          <select id="f-roomId" required></select>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('bed-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    var API = 'http://localhost:3000';
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    var BedModel = {
+      getAll: function() { return fetch(API+'/beds').then(function(r){return r.json();}); },
+      create: function(d) { return fetch(API+'/beds',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json();}); },
+      delete: function(id) { return fetch(API+'/beds/'+id,{method:'DELETE'}); }
+    };
+
+    var roomsLoaded = false;
+
+    function renderTable(beds) {
+      var tbody = document.getElementById('table-body');
+      var empty = document.getElementById('empty');
+      if (!beds.length) { tbody.innerHTML=''; empty.style.display=''; return; }
+      empty.style.display='none';
+
+      if (!roomsLoaded) {
+        var roomMap = {};
+        beds.forEach(function(b) { if (b.room && !roomMap[b.room._id]) roomMap[b.room._id]=b.room; });
+        fillRoomSelect(Object.values(roomMap));
+        roomsLoaded = true;
+      }
+
+      tbody.innerHTML = beds.map(function(b) {
+        var room = b.room||{};
+        var ward = room.ward||{};
+        var cls = b.status==='free' ? 'badge-free' : 'badge-occupied';
+        var label = b.status==='free' ? 'Free' : 'Occupied';
+        return '<tr>'+
+          '<td>'+b.code+'</td>'+
+          '<td><span class="badge '+cls+'">'+label+'</span></td>'+
+          '<td>'+(room.number||'-')+'</td>'+
+          '<td>'+(ward.name||'-')+'</td>'+
+          '<td><div class="actions">'+
+            '<button class="btn btn-danger btn-sm" onclick="deleteBed(\''+b._id+'\')">Delete</button>'+
+          '</div></td></tr>';
+      }).join('');
+    }
+
+    function fillRoomSelect(rooms) {
+      var sel = document.getElementById('f-roomId');
+      sel.innerHTML = '';
+      rooms.forEach(function(r) {
+        var opt = document.createElement('option');
+        opt.value = r._id;
+        opt.textContent = r.number + ' (' + (r.ward?r.ward.name:'') + ')';
+        sel.appendChild(opt);
+      });
+    }
+
+    function load() { BedModel.getAll().then(renderTable); }
+
+    function openAdd() {
+      document.getElementById('bed-form').reset();
+      openModal('bed-modal');
+    }
+
+    document.getElementById('bed-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      BedModel.create({
+        code: document.getElementById('f-code').value,
+        roomId: document.getElementById('f-roomId').value
+      }).then(function() { closeModal('bed-modal'); load(); });
+    });
+
+    function deleteBed(id) {
+      if (confirm('Delete this bed?')) BedModel.delete(id).then(load);
+    }
+
+    load();
+  </script>
+</body>
+</html>

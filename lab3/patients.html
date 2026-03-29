@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patients — Allscripts</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Allscripts — Patient Registration</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="patients.html" class="active">Patients</a>
+      <a href="wards.html">Wards</a>
+      <a href="beds.html">Beds</a>
+      <a href="admissions.html">Admissions</a>
+    </nav>
+  </header>
+  <main>
+    <div class="page-header">
+      <h2>Patients</h2>
+      <button class="btn btn-primary" onclick="openAdd()">+ Add Patient</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Full Name</th><th>Date of Birth</th><th>Phone</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none">No patients found</div>
+  </main>
+
+  <!-- Patient modal -->
+  <div class="modal-overlay" id="patient-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Add Patient</h3>
+        <button class="modal-close" onclick="closeModal('patient-modal')">&times;</button>
+      </div>
+      <form id="patient-form">
+        <input type="hidden" id="edit-id">
+        <div class="form-group">
+          <label>First Name</label>
+          <input id="f-firstName" required>
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input id="f-lastName" required>
+        </div>
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input type="date" id="f-dob" required>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input id="f-phone" required>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('patient-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="form-submit-btn">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Medical record modal -->
+  <div class="modal-overlay" id="medical-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Medical Record — <span id="med-name"></span></h3>
+        <button class="modal-close" onclick="closeModal('medical-modal')">&times;</button>
+      </div>
+      <form id="medical-form">
+        <input type="hidden" id="med-id">
+        <div class="form-group">
+          <label>Allergies</label>
+          <textarea id="med-allergies" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Medications</label>
+          <textarea id="med-medications" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea id="med-notes" rows="3"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('medical-modal')">Close</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    var API = 'http://localhost:3000';
+
+    /* ---- helpers ---- */
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    /* ---- MODEL ---- */
+    var PatientModel = {
+      getAll: function() { return fetch(API+'/patients').then(function(r){return r.json();}); },
+      getById: function(id) { return fetch(API+'/patients/'+id).then(function(r){return r.json();}); },
+      create: function(d) { return fetch(API+'/patients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json();}); },
+      update: function(id,d) { return fetch(API+'/patients/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json();}); },
+      delete: function(id) { return fetch(API+'/patients/'+id,{method:'DELETE'}); }
+    };
+    var MedicalModel = {
+      getByPatient: function(pid) { return fetch(API+'/medical-records/patient/'+pid).then(function(r){return r.json();}); },
+      update: function(id,d) { return fetch(API+'/medical-records/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json();}); }
+    };
+
+    /* ---- VIEW ---- */
+    function renderTable(patients) {
+      var tbody = document.getElementById('table-body');
+      var empty = document.getElementById('empty');
+      if (!patients.length) { tbody.innerHTML=''; empty.style.display=''; return; }
+      empty.style.display='none';
+      tbody.innerHTML = patients.map(function(p) {
+        return '<tr>'+
+          '<td>'+p.firstName+' '+p.lastName+'</td>'+
+          '<td>'+new Date(p.dob).toLocaleDateString('en-US')+'</td>'+
+          '<td>'+p.phone+'</td>'+
+          '<td><div class="actions">'+
+            '<button class="btn btn-primary btn-sm" onclick="openEdit(\''+p._id+'\')">Edit</button>'+
+            '<button class="btn btn-secondary btn-sm" onclick="openMedical(\''+p._id+'\',\''+p.firstName+' '+p.lastName+'\')">Medical</button>'+
+            '<button class="btn btn-danger btn-sm" onclick="deletePatient(\''+p._id+'\')">Delete</button>'+
+          '</div></td></tr>';
+      }).join('');
+    }
+
+    /* ---- CONTROLLER ---- */
+    function load() { PatientModel.getAll().then(renderTable); }
+
+    function openAdd() {
+      document.getElementById('patient-form').reset();
+      document.getElementById('edit-id').value = '';
+      document.getElementById('modal-title').textContent = 'Add Patient';
+      document.getElementById('form-submit-btn').textContent = 'Create';
+      openModal('patient-modal');
+    }
+
+    function openEdit(id) {
+      PatientModel.getById(id).then(function(p) {
+        document.getElementById('edit-id').value = p._id;
+        document.getElementById('f-firstName').value = p.firstName;
+        document.getElementById('f-lastName').value = p.lastName;
+        document.getElementById('f-dob').value = new Date(p.dob).toISOString().split('T')[0];
+        document.getElementById('f-phone').value = p.phone;
+        document.getElementById('modal-title').textContent = 'Edit Patient';
+        document.getElementById('form-submit-btn').textContent = 'Save';
+        openModal('patient-modal');
+      });
+    }
+
+    document.getElementById('patient-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      var id = document.getElementById('edit-id').value;
+      var data = {
+        firstName: document.getElementById('f-firstName').value,
+        lastName: document.getElementById('f-lastName').value,
+        dob: document.getElementById('f-dob').value,
+        phone: document.getElementById('f-phone').value
+      };
+      var p = id ? PatientModel.update(id,data) : PatientModel.create(data);
+      p.then(function() { closeModal('patient-modal'); load(); });
+    });
+
+    function deletePatient(id) {
+      if (confirm('Delete this patient?')) PatientModel.delete(id).then(load);
+    }
+
+    function openMedical(patientId, name) {
+      document.getElementById('med-name').textContent = name;
+      MedicalModel.getByPatient(patientId).then(function(rec) {
+        document.getElementById('med-id').value = rec._id;
+        document.getElementById('med-allergies').value = rec.allergies||'';
+        document.getElementById('med-medications').value = rec.medications||'';
+        document.getElementById('med-notes').value = rec.notes||'';
+        openModal('medical-modal');
+      }).catch(function() {
+        document.getElementById('med-id').value = '';
+        document.getElementById('med-allergies').value = '';
+        document.getElementById('med-medications').value = '';
+        document.getElementById('med-notes').value = '';
+        openModal('medical-modal');
+      });
+    }
+
+    document.getElementById('medical-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      var id = document.getElementById('med-id').value;
+      if (!id) return;
+      MedicalModel.update(id, {
+        allergies: document.getElementById('med-allergies').value,
+        medications: document.getElementById('med-medications').value,
+        notes: document.getElementById('med-notes').value
+      }).then(function() { closeModal('medical-modal'); });
+    });
+
+    load();
+  </script>
+</body>
+</html>

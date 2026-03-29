@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admissions — Allscripts</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Allscripts — Patient Registration</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="patients.html">Patients</a>
+      <a href="wards.html">Wards</a>
+      <a href="beds.html">Beds</a>
+      <a href="admissions.html" class="active">Admissions</a>
+    </nav>
+  </header>
+  <main>
+    <div class="page-header">
+      <h2>Admissions</h2>
+      <button class="btn btn-primary" onclick="openAdd()">+ New Admission</button>
+    </div>
+    <table>
+      <thead><tr><th>Patient</th><th>Reason</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none">No admissions found</div>
+  </main>
+
+  <!-- New admission modal -->
+  <div class="modal-overlay" id="admission-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>New Admission</h3>
+        <button class="modal-close" onclick="closeModal('admission-modal')">&times;</button>
+      </div>
+      <form id="admission-form">
+        <div class="form-group">
+          <label>Patient</label>
+          <select id="f-patientId" required></select>
+        </div>
+        <div class="form-group">
+          <label>Reason</label>
+          <input id="f-reason" required>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('admission-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Assign bed modal -->
+  <div class="modal-overlay" id="assign-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Assign Bed</h3>
+        <button class="modal-close" onclick="closeModal('assign-modal')">&times;</button>
+      </div>
+      <form id="assign-form">
+        <input type="hidden" id="a-admissionId">
+        <input type="hidden" id="a-patientId">
+        <div class="form-group">
+          <label>Available Bed</label>
+          <select id="a-bedId" required></select>
+        </div>
+        <div id="no-beds" class="empty" style="display:none">No free beds available</div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('assign-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="assign-submit">Assign</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    var API = 'http://localhost:3000';
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    var AdmissionModel = {
+      getAll: function() { return fetch(API+'/admissions').then(function(r){return r.json();}); },
+      create: function(d) { return fetch(API+'/admissions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json();}); },
+      assignBed: function(id,d) { return fetch(API+'/admissions/'+id+'/assign-bed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json();}); },
+      discharge: function(id) { return fetch(API+'/admissions/'+id+'/discharge',{method:'POST'}).then(function(r){return r.json();}); }
+    };
+    var PatientModel = {
+      getAll: function() { return fetch(API+'/patients').then(function(r){return r.json();}); }
+    };
+    var BedModel = {
+      getFree: function() { return fetch(API+'/beds/free').then(function(r){return r.json();}); }
+    };
+
+    function renderTable(admissions) {
+      var tbody = document.getElementById('table-body');
+      var empty = document.getElementById('empty');
+      if (!admissions.length) { tbody.innerHTML=''; empty.style.display=''; return; }
+      empty.style.display='none';
+      tbody.innerHTML = admissions.map(function(a) {
+        var p = a.patient||{};
+        var name = p.firstName ? p.firstName+' '+p.lastName : '-';
+        var cls = a.status==='active' ? 'badge-active' : 'badge-discharged';
+        var label = a.status==='active' ? 'Active' : 'Discharged';
+        var date = new Date(a.admittedAt).toLocaleDateString('en-US');
+        var actions = '';
+        if (a.status==='active') {
+          actions =
+            '<button class="btn btn-success btn-sm" onclick="openAssign(\''+a._id+'\',\''+(p._id||'')+'\')">Assign Bed</button>'+
+            '<button class="btn btn-secondary btn-sm" onclick="dischargeAdm(\''+a._id+'\')">Discharge</button>';
+        }
+        return '<tr>'+
+          '<td>'+name+'</td>'+
+          '<td>'+a.reason+'</td>'+
+          '<td><span class="badge '+cls+'">'+label+'</span></td>'+
+          '<td>'+date+'</td>'+
+          '<td><div class="actions">'+actions+'</div></td></tr>';
+      }).join('');
+    }
+
+    function load() { AdmissionModel.getAll().then(renderTable); }
+
+    function openAdd() {
+      document.getElementById('admission-form').reset();
+      PatientModel.getAll().then(function(patients) {
+        var sel = document.getElementById('f-patientId');
+        sel.innerHTML = '';
+        patients.forEach(function(p) {
+          var opt = document.createElement('option');
+          opt.value = p._id;
+          opt.textContent = p.firstName+' '+p.lastName;
+          sel.appendChild(opt);
+        });
+        openModal('admission-modal');
+      });
+    }
+
+    document.getElementById('admission-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      AdmissionModel.create({
+        patientId: document.getElementById('f-patientId').value,
+        reason: document.getElementById('f-reason').value
+      }).then(function() { closeModal('admission-modal'); load(); });
+    });
+
+    function openAssign(admissionId, patientId) {
+      document.getElementById('a-admissionId').value = admissionId;
+      document.getElementById('a-patientId').value = patientId;
+      BedModel.getFree().then(function(beds) {
+        var sel = document.getElementById('a-bedId');
+        var noBeds = document.getElementById('no-beds');
+        var submit = document.getElementById('assign-submit');
+        sel.innerHTML = '';
+        if (!beds.length) {
+          sel.style.display = 'none';
+          noBeds.style.display = '';
+          submit.disabled = true;
+        } else {
+          sel.style.display = '';
+          noBeds.style.display = 'none';
+          submit.disabled = false;
+          beds.forEach(function(b) {
+            var room = b.room||{};
+            var ward = room.ward||{};
+            var opt = document.createElement('option');
+            opt.value = b._id;
+            opt.textContent = b.code+' — '+(ward.name||'')+', room '+(room.number||'');
+            sel.appendChild(opt);
+          });
+        }
+        openModal('assign-modal');
+      });
+    }
+
+    document.getElementById('assign-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      AdmissionModel.assignBed(
+        document.getElementById('a-admissionId').value,
+        { bedId: document.getElementById('a-bedId').value, patientId: document.getElementById('a-patientId').value }
+      ).then(function() { closeModal('assign-modal'); load(); });
+    });
+
+    function dischargeAdm(id) {
+      if (confirm('Discharge this patient?')) AdmissionModel.discharge(id).then(load);
+    }
+
+    load();
+  </script>
+</body>
+</html>
