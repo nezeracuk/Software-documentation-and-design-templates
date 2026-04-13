@@ -31,7 +31,6 @@
     <div id="empty" class="empty" style="display:none">No patients found</div>
   </main>
 
-  <!-- Patient modal -->
   <div class="modal-overlay" id="patient-modal">
     <div class="modal">
       <div class="modal-header">
@@ -64,7 +63,6 @@
     </div>
   </div>
 
-  <!-- Medical record modal -->
   <div class="modal-overlay" id="medical-modal">
     <div class="modal">
       <div class="modal-header">
@@ -96,11 +94,9 @@
   <script>
     var API = 'http://localhost:3000';
 
-    /* ---- helpers ---- */
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-    /* ---- MODEL ---- */
     var PatientModel = {
       getAll: function() { return fetch(API+'/patients').then(function(r){return r.json();}); },
       getById: function(id) { return fetch(API+'/patients/'+id).then(function(r){return r.json();}); },
@@ -113,7 +109,6 @@
       update: function(id,d) { return fetch(API+'/medical-records/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json();}); }
     };
 
-    /* ---- VIEW ---- */
     function renderTable(patients) {
       var tbody = document.getElementById('table-body');
       var empty = document.getElementById('empty');

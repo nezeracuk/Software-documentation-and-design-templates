@@ -1,0 +1,19 @@
+{
+  "dataset": {
+    "url": "https://data.sfgov.org/resource/vw6y-z8j6.json",
+    "limit": 25,
+    "outputFile": "data/311-cases.json"
+  },
+  "output": {
+    "type": "kafka",
+    "kafka": {
+      "clientId": "lab2-311-exporter",
+      "brokers": ["localhost:9092"],
+      "topic": "sf311-cases"
+    },
+    "redis": {
+      "url": "redis://localhost:6379",
+      "listKey": "sf311-cases"
+    }
+  }
+}

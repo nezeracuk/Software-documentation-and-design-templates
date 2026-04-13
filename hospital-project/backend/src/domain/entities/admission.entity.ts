@@ -7,16 +7,16 @@ export type AdmissionDocument = HydratedDocument<Admission>;
 @Schema({ collection: 'admissions', timestamps: true })
 export class Admission {
   @Prop({ type: Types.ObjectId, ref: Patient.name, required: true })
-  patient: Types.ObjectId;
+  patient!: Types.ObjectId;
 
   @Prop({ required: true, maxlength: 200 })
-  reason: string;
+  reason!: string;
 
   @Prop({ required: true, enum: ['active', 'discharged'], default: 'active' })
-  status: string;
+  status!: string;
 
   @Prop({ required: true })
-  admittedAt: Date;
+  admittedAt!: Date;
 }
 
 export const AdmissionSchema = SchemaFactory.createForClass(Admission);

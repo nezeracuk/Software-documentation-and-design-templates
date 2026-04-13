@@ -7,10 +7,10 @@ export type RoomDocument = HydratedDocument<Room>;
 @Schema({ collection: 'rooms' })
 export class Room {
   @Prop({ required: true, maxlength: 20 })
-  number: string;
+  number!: string;
 
   @Prop({ type: Types.ObjectId, ref: Ward.name, required: true })
-  ward: Types.ObjectId;
+  ward!: Types.ObjectId;
 }
 
 export const RoomSchema = SchemaFactory.createForClass(Room);

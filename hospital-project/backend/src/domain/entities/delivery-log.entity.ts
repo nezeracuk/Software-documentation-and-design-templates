@@ -8,13 +8,13 @@ export type DeliveryLogDocument = HydratedDocument<DeliveryLog>;
 @Schema({ collection: 'delivery_logs' })
 export class DeliveryLog {
   @Prop({ type: Types.ObjectId, ref: Patient.name, required: true })
-  patient: Types.ObjectId;
+  patient!: Types.ObjectId;
 
   @Prop({ type: Types.ObjectId, ref: BedAssignment.name, required: true })
-  bedAssignment: Types.ObjectId;
+  bedAssignment!: Types.ObjectId;
 
   @Prop({ required: true })
-  arrivedAt: Date;
+  arrivedAt!: Date;
 }
 
 export const DeliveryLogSchema = SchemaFactory.createForClass(DeliveryLog);

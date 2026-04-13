@@ -6,16 +6,16 @@ export type PatientDocument = HydratedDocument<Patient>;
 @Schema({ collection: 'patients', timestamps: true })
 export class Patient {
   @Prop({ required: true, maxlength: 100 })
-  firstName: string;
+  firstName!: string;
 
   @Prop({ required: true, maxlength: 100 })
-  lastName: string;
+  lastName!: string;
 
   @Prop({ required: true })
-  dob: Date;
+  dob!: Date;
 
   @Prop({ required: true, maxlength: 20 })
-  phone: string;
+  phone!: string;
 }
 
 export const PatientSchema = SchemaFactory.createForClass(Patient);

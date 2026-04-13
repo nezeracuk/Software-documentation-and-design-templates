@@ -7,16 +7,16 @@ export type MedicalRecordDocument = HydratedDocument<MedicalRecord>;
 @Schema({ collection: 'medical_records', timestamps: true })
 export class MedicalRecord {
   @Prop({ type: Types.ObjectId, ref: Patient.name, required: true, unique: true })
-  patient: Types.ObjectId;
+  patient!: Types.ObjectId;
 
   @Prop({ default: '' })
-  allergies: string;
+  allergies!: string;
 
   @Prop({ default: '' })
-  medications: string;
+  medications!: string;
 
   @Prop({ default: '' })
-  notes: string;
+  notes!: string;
 }
 
 export const MedicalRecordSchema = SchemaFactory.createForClass(MedicalRecord);
