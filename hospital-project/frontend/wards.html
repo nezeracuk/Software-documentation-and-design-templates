@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wards — Allscripts</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Allscripts — Patient Registration</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="patients.html">Patients</a>
+      <a href="wards.html" class="active">Wards</a>
+      <a href="beds.html">Beds</a>
+      <a href="admissions.html">Admissions</a>
+    </nav>
+  </header>
+  <main>
+    <div class="page-header">
+      <h2>Wards</h2>
+      <button class="btn btn-primary" onclick="openAdd()">+ Add Ward</button>
+    </div>
+    <table>
+      <thead><tr><th>Name</th><th>Actions</th></tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none">No wards found</div>
+  </main>
+
+  <div class="modal-overlay" id="ward-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Add Ward</h3>
+        <button class="modal-close" onclick="closeModal('ward-modal')">&times;</button>
+      </div>
+      <form id="ward-form">
+        <input type="hidden" id="edit-id">
+        <div class="form-group">
+          <label>Name</label>
+          <input id="f-name" required>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('ward-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="form-submit-btn">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    var API = 'http://localhost:3000';
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    var WardModel = {
+      getAll: function() { return fetch(API+'/wards').then(function(r){return r.json();}); },
+      create: function(d) { return fetch(API+'/wards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json();}); },
+      update: function(id,d) { return fetch(API+'/wards/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json();}); },
+      delete: function(id) { return fetch(API+'/wards/'+id,{method:'DELETE'}); }
+    };
+
+    function renderTable(wards) {
+      var tbody = document.getElementById('table-body');
+      var empty = document.getElementById('empty');
+      if (!wards.length) { tbody.innerHTML=''; empty.style.display=''; return; }
+      empty.style.display='none';
+      tbody.innerHTML = wards.map(function(w) {
+        return '<tr><td>'+w.name+'</td>'+
+          '<td><div class="actions">'+
+            '<button class="btn btn-primary btn-sm" onclick="openEdit(\''+w._id+'\',\''+w.name+'\')">Edit</button>'+
+            '<button class="btn btn-danger btn-sm" onclick="deleteWard(\''+w._id+'\')">Delete</button>'+
+          '</div></td></tr>';
+      }).join('');
+    }
+
+    function load() { WardModel.getAll().then(renderTable); }
+
+    function openAdd() {
+      document.getElementById('ward-form').reset();
+      document.getElementById('edit-id').value = '';
+      document.getElementById('modal-title').textContent = 'Add Ward';
+      document.getElementById('form-submit-btn').textContent = 'Create';
+      openModal('ward-modal');
+    }
+
+    function openEdit(id, name) {
+      document.getElementById('edit-id').value = id;
+      document.getElementById('f-name').value = name;
+      document.getElementById('modal-title').textContent = 'Edit Ward';
+      document.getElementById('form-submit-btn').textContent = 'Save';
+      openModal('ward-modal');
+    }
+
+    document.getElementById('ward-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      var id = document.getElementById('edit-id').value;
+      var data = { name: document.getElementById('f-name').value };
+      var p = id ? WardModel.update(id,data) : WardModel.create(data);
+      p.then(function() { closeModal('ward-modal'); load(); });
+    });
+
+    function deleteWard(id) {
+      if (confirm('Delete this ward?')) WardModel.delete(id).then(load);
+    }
+
+    load();
+  </script>
+</body>
+</html>
